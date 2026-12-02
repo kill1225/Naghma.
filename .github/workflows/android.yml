@@ -25,12 +25,23 @@ jobs:
         run: |
           set -e
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          mkdir -p "$SDK_ROOT"
-          yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
-          yes | sdkmanager --sdk_root="$SDK_ROOT" \
+          CMDLINE_DIR="$SDK_ROOT/cmdline-tools"
+          mkdir -p "$CMDLINE_DIR"
+
+          curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o /tmp/cmdline-tools.zip
+          unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-extracted
+          rm -rf "$CMDLINE_DIR/latest"
+          mv /tmp/cmdline-extracted/cmdline-tools "$CMDLINE_DIR/latest"
+
+          SDKMANAGER="$CMDLINE_DIR/latest/bin/sdkmanager"
+          chmod +x "$SDKMANAGER"
+
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" \
             "platform-tools" \
             "platforms;android-34" \
             "build-tools;34.0.0"
+
 
       - name: Prepare Android project structure
         run: |

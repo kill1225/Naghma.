@@ -3,7 +3,9 @@ name: Build Naghma APK
 on:
   workflow_dispatch:
   push:
-    branches: [ "main", "master" ]
+    branches:
+      - main
+      - master
 
 jobs:
   build-apk:
@@ -19,10 +21,18 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: |
+          set -e
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          mkdir -p "$SDK_ROOT"
+          yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+          yes | sdkmanager --sdk_root="$SDK_ROOT" \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0"
 
-      - name: Prepare Android project structure if missing
+      - name: Prepare Android project structure
         run: |
           mkdir -p app/src/main/java/com/naghma/offline
           mkdir -p app/src/main/res/layout
@@ -37,6 +47,18 @@ jobs:
           if [ -d "android-template/app/src/main" ]; then
             cp -r android-template/app/src/main/* app/src/main/
           fi
+
+          for f in AndroidManifest.xml MainActivity.java activity_main.xml; do
+            if [ -f "$f" ]; then
+              if [ "$f" = "AndroidManifest.xml" ]; then
+                cp "$f" app/src/main/AndroidManifest.xml
+              elif [ "$f" = "MainActivity.java" ]; then
+                cp "$f" app/src/main/java/com/naghma/offline/MainActivity.java
+              elif [ "$f" = "activity_main.xml" ]; then
+                cp "$f" app/src/main/res/layout/activity_main.xml
+              fi
+            fi
+          done
 
           if [ ! -f "settings.gradle" ] && [ ! -f "settings.gradle.kts" ]; then
             cat << 'EOF' > settings.gradle
